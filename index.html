@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pago Segurp</title>
+  <style>
+    :root{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+    body{background:linear-gradient(180deg,#f6f5f2 0%,#eef3ea 100%);color:#0b2e1f;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+    .card{width:520px;background:#ffffff;border-radius:14px;padding:22px;box-shadow:0 12px 40px rgba(9,15,12,0.08);}
+    header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+    .logo{width:72px;height:48px;border-radius:8px;overflow:hidden;flex:0 0 72px;background:linear-gradient(180deg,#ffffff,#ffffff);display:flex;align-items:center;justify-content:center}
+    .logo img{width:100%;height:100%;object-fit:cover}
+    h1{font-size:18px;margin:0;color:#073a22}
+    p.lead{margin:0 0 12px;color:#2f6b4f;font-size:13px}
+    .banner{background:#fff6e9;color:#6b3f12;padding:8px;border-radius:8px;margin-bottom:12px;font-weight:700;text-align:center}
+    form{display:grid;gap:10px}    
+    label{font-size:13px;color:#254f3a}
+    .input-wrap{position:relative}
+    input,select{width:100%;padding:12px 14px;border-radius:8px;border:1px solid #e0e7e1;background:#fbfbf9;color:inherit;font-size:14px;box-sizing:border-box}
+    .row{display:flex;gap:10px}
+    .small{flex:1}
+    .actions{display:flex;gap:10px;margin-top:8px}
+    button{flex:1;padding:10px;border-radius:8px;border:0;font-weight:700;cursor:pointer}
+    .btn-primary{background:#5868b0;color:#ffffff}
+    .btn-secondary{background:#e6f3ea;color:#2b4c38}
+    .note{font-size:12px;color:#567a61;margin-top:8px}
+    .muted{font-size:12px;color:#577f68}
+    footer{font-size:11px;color:#6b8a73;margin-top:12px;text-align:center}
+    .foot-strong{color:#5868b0;font-weight:700}
+
+    .brand{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px}
+    .brand svg{width:36px;height:22px}
+    .valid{border-color:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,0.06)}
+    .invalid{border-color:#f87171;box-shadow:0 0 0 4px rgba(248,113,113,0.06)}
+    .helper{font-size:12px;color:#6b7280}
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <header>
+      <div class="logo" aria-hidden="true">
+        <img id="header-img" src="https://gmsectec.com/wp-content/uploads/2020/02/Logo-GM1st-New.png" alt="Imagen de cabecera" />
+      </div>
+      <div>
+        <h1 id="demo-title">Pago seguro</h1>
+
+      </div>
+    </header>
+
+    <form id="demo-form" autocomplete="off" onsubmit="handleSubmit(event)" aria-labelledby="demo-title" novalidate>
+
+      <label for="nombre">Nombre en la tarjeta</label>
+      <input id="nombre" name="nombre" placeholder="Nombre" autocomplete="cc-name" />
+
+      <label for="numero">Número de tarjeta</label>
+      <div class="input-wrap">
+        <input id="numero" name="numero" inputmode="numeric" autocomplete="cc-number" placeholder="4111 1111 1111 1111" maxlength="19" />
+        <div class="brand" id="brand-indicator" aria-hidden="true"></div>
+      </div>
+      <div class="row">
+        <div class="small">
+          <label for="exp">Fecha de caducidad</label>
+          <input id="exp" name="exp" placeholder="MM/AA" autocomplete="cc-exp" maxlength="5" />
+        </div>
+        <div class="small">
+          <label for="cvv">CVV</label>
+          <input id="cvv" name="cvv" placeholder="123" inputmode="numeric" autocomplete="cc-csc" maxlength="4" />
+        </div>
+      </div>
+
+      <label for="direccion">Dirección de facturación</label>
+      <input id="direccion" name="direccion" placeholder="Dirección" autocomplete="street-address" />
+
+      <div class="actions">
+        <button id="submitBtn" type="submit" class="btn-primary" disabled>Pagar</button>
+      </div>
+      <footer>
+      </footer>
+    </form>
+  </div>
+
+  <script>
+    const numInput = document.getElementById('numero');
+    const expInput = document.getElementById('exp');
+    const cvvInput = document.getElementById('cvv');
+    const submitBtn = document.getElementById('submitBtn');
+    const brandIndicator = document.getElementById('brand-indicator');
+    const cardHelper = document.getElementById('card-helper');
+
+    function luhnCheck(value){
+      const digits = value.replace(/\D/g,'');
+      let sum = 0; let alt = false;
+      for(let i = digits.length - 1; i >= 0; i--){
+        let n = parseInt(digits[i],10);
+        if(alt){ n *= 2; if(n>9) n -= 9; }
+        sum += n; alt = !alt;
+      }
+      return digits.length>0 && sum % 10 === 0;
+    }
+
+    function detectBrand(num){
+      const val = num.replace(/\D/g,'');
+      if(/^4/.test(val)) return 'visa';
+      if(/^(5[1-5])/.test(val) || /^(22[2-9]|2[3-6]\d|27[01]|2720)/.test(val)) return 'mastercard';
+      if(/^3[47]/.test(val)) return 'amex';
+      if(/^6(?:011|5)/.test(val) || /^64[4-9]/.test(val) ) return 'discover';
+      return 'unknown';
+    }
+
+    function renderBrand(brand){
+      const icons = {
+        visa: '<svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="24" rx="3" fill="#1a1f71"/><text x="18" y="16" font-size="11" fill="#fff" text-anchor="middle" font-family="Arial">VISA</text></svg>',
+        mastercard: '<svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="24" rx="3" fill="#fff" stroke="#e6e6e6"/><circle cx="14" cy="12" r="7" fill="#ff5f00"/><circle cx="22" cy="12" r="7" fill="#eb001b" opacity="0.95"/></svg>',
+        amex: '<svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="24" rx="3" fill="#2e77a8"/><text x="18" y="16" font-size="9" fill="#fff" text-anchor="middle" font-family="Arial">AMEX</text></svg>',
+        discover: '<svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="24" rx="3" fill="#fff" stroke="#e6e6e6"/><text x="18" y="16" font-size="8" fill="#ff8b00" text-anchor="middle" font-family="Arial">DISCOVER</text></svg>',
+        unknown: ''
+      };
+      brandIndicator.innerHTML = icons[brand] || '';
+    }
+
+    function formatCardNumber(value){
+      const v = value.replace(/\D/g,'');
+      if(/^3[47]/.test(v)){
+        return v.replace(/(\d{1,4})(\d{1,6})?(\d{1,5})?/, (m,p1,p2,p3)=>[p1,p2,p3].filter(Boolean).join(' '));
+      }
+      return v.replace(/(\d{1,4})/g,'$1 ').trim();
+    }
+
+    function validateExpiry(value){
+      const m = value.replace(/\s+/g,'').split('/');
+      if(m.length !== 2) return false;
+      const mm = parseInt(m[0],10);
+      let yy = parseInt(m[1],10);
+      if(isNaN(mm) || isNaN(yy)) return false;
+      if(mm < 1 || mm > 12) return false;
+      const now = new Date();
+      const fullYear = 2000 + yy;
+      const lastOfMonth = new Date(fullYear, mm, 0, 23,59,59);
+      return lastOfMonth >= now;
+    }
+
+    numInput.addEventListener('input', (e)=>{
+      const formatted = formatCardNumber(e.target.value);
+      e.target.value = formatted;
+      const brand = detectBrand(formatted);
+      renderBrand(brand);
+      const digits = formatted.replace(/\D/g,'');
+      const isLuhn = digits.length >= 13 && digits.length <= 19 ? luhnCheck(digits) : false;
+      updateSubmitState();
+    });
+
+    expInput.addEventListener('input',(e)=>{
+      let v = e.target.value.replace(/[^\d]/g,'');
+      if(v.length > 4) v = v.slice(0,4);
+      if(v.length >= 3) v = v.slice(0,2) + '/' + v.slice(2);
+      e.target.value = v;
+      updateSubmitState();
+    });
+
+    cvvInput.addEventListener('input', (e)=>{
+      e.target.value = e.target.value.replace(/\D/g,'').slice(0,4);
+      updateSubmitState();
+    });
+
+    function updateSubmitState(){
+      const digits = numInput.value.replace(/\D/g,'');
+      const luhnOk = digits.length >= 13 && digits.length <= 19 && luhnCheck(digits);
+      const expOk = validateExpiry(expInput.value);
+      const cvvOk = cvvInput.value.replace(/\D/g,'').length >= 3;
+      submitBtn.disabled = !(luhnOk && expOk && cvvOk);
+    }
+
+    function clearFields(){
+      const form = document.getElementById('demo-form');
+      Array.from(form.elements).forEach(el=>{
+        if(['INPUT','SELECT','TEXTAREA'].includes(el.tagName)) el.value = '';
+        el.classList.remove('valid','invalid');
+      });
+      brandIndicator.innerHTML = '';
+      submitBtn.disabled = true;
+    }
+
+    function handleSubmit(e){
+      e.preventDefault();
+      const digits = numInput.value.replace(/\D/g,'');
+      const masked = digits ? ('•••• •••• •••• ' + digits.slice(-4)) : '(sin número)';
+      alert('Demo (no se envía):\\nTarjeta: ' + masked + '\\nNombre: ' + (document.getElementById('nombre').value || '(vacío)') + '\\n\\nDatos no enviados. Campos limpiados.');
+      console.log('Demo submit intercepted — no se envió información.');
+      clearFields();
+      return false;
+    }
+
+    clearFields();
+
+    document.getElementById('header-img').addEventListener('click',()=>{
+      const url = prompt('Pegar URL de imagen para cabecera (solo en local).');
+      if(url) document.getElementById('header-img').src = url;
+    });
+  </script>
+</body>
+</html>
